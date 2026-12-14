@@ -99,7 +99,9 @@ export function KmPanel() {
     const itens = comandas
       .filter((item) => item.status === "entregue" && item.deliveredAt && item.deliveredAt >= inicio && item.deliveredAt < fim)
       .map((item) => ({
-        numero: item.numero,
+        // Usa o mesmo número exibido em destaque no cartão de comanda.
+        // item.numero é apenas o identificador interno (ex.: C-1309).
+        numero: item.cliente?.trim() || item.numero,
         data: item.deliveredAt!,
         valor: item.valor,
         quantidade: qtd(item),
@@ -118,6 +120,10 @@ export function KmPanel() {
       const stamp = new Date(year, (month || 1) - 1, day || 1, 12).getTime();
       return stamp >= inicio && stamp < fim;
     });
+    // Inclui também dias em que houve apenas arrancada, sem comandas entregues.
+    for (const [key] of arrancadaDias) {
+      if (!dias.has(key)) dias.set(key, { taxas: 0, entregas: 0, comandas: 0 });
+    }
     const snapshot = {
       versao: 1,
       geradoEm: Date.now(),
@@ -128,10 +134,24 @@ export function KmPanel() {
       dias: Array.from(dias.entries()).map(([data, value]) => ({ data, ...value })),
       arrancadas: arrancadaDias.map(([data, valor]) => ({ data, valor })),
     };
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(snapshot))));
-    const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
-    url.searchParams.set("d", encoded);
     try {
+      if (!("CompressionStream" in window)) {
+        throw new Error("Este navegador não oferece suporte à compactação necessária para compartilhar relatórios grandes. Atualize o navegador e tente novamente.");
+      }
+      const compressed = await new Response(
+        new Blob([JSON.stringify(snapshot)]).stream().pipeThrough(new CompressionStream("gzip")),
+      ).arrayBuffer();
+      const bytes = new Uint8Array(compressed);
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      const encoded = "gz." + btoa(binary);
+      const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
+      url.searchParams.set("d", encoded);
+      if (url.toString().length > 7500) {
+        throw new Error("O relatório ainda ficou muito grande para compartilhar por link. Tente dividir o período.");
+      }
       if (navigator.share) await navigator.share({ title: "Relatório Route377", url: url.toString() });
       else {
         await navigator.clipboard.writeText(url.toString());
@@ -139,11 +159,16 @@ export function KmPanel() {
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
+      if (error instanceof Error && (error.message.includes("compactação") || error.message.includes("muito grande"))) {
+        alert(error.message);
+        return;
+      }
       try {
+        const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
+        alert("Não foi possível compartilhar automaticamente. Tente novamente ou copie o link pelo navegador.");
         await navigator.clipboard.writeText(url.toString());
-        alert("Link do relatório copiado.");
       } catch {
-        window.prompt("Copie o link do relatório:", url.toString());
+        alert("Não foi possível gerar o link. Verifique a conexão e tente novamente.");
       }
     }
   };
