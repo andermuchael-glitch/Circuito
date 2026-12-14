@@ -32,7 +32,7 @@ function PublicReport() {
       try {
         const token = new URLSearchParams(window.location.search).get("t");
         if (!token) return;
-        const parsed = await getSharedReport({ data: { token } });
+        const parsed = await getSharedReport(token);
         if (parsed && !cancelled) setSnapshot(parsed);
       } catch {
         // Token inválido, expirado ou indisponibilidade temporária.
