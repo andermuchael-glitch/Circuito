@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 type Snapshot = {
@@ -22,18 +22,41 @@ function date(value: number | string) {
 }
 
 function PublicReport() {
-  const snapshot = useMemo(() => {
-    try {
-      const encoded = new URLSearchParams(window.location.search).get("d");
-      if (!encoded) return null;
-      const parsed = JSON.parse(decodeURIComponent(escape(atob(encoded)))) as Snapshot;
-      if (parsed.versao !== 1 || !Array.isArray(parsed.comandas) || !Array.isArray(parsed.dias) || !Array.isArray(parsed.arrancadas)) return null;
-      if (!Number.isFinite(parsed.inicio) || !Number.isFinite(parsed.fim) || parsed.fim <= parsed.inicio) return null;
-      if (parsed.comandas.length > 5000 || parsed.dias.length > 370) return null;
-      return parsed;
-    } catch { return null; }
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const encoded = new URLSearchParams(window.location.search).get("d");
+        if (!encoded) return;
+        let parsed: Snapshot;
+        if (encoded.startsWith("gz.")) {
+          const binary = atob(encoded.slice(3));
+          const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+          const decompressed = await new Response(
+            new Blob([bytes.buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")),
+          ).text();
+          parsed = JSON.parse(decompressed) as Snapshot;
+        } else {
+          parsed = JSON.parse(decodeURIComponent(escape(atob(encoded)))) as Snapshot;
+        }
+        if (parsed.versao !== 1 || !Array.isArray(parsed.comandas) || !Array.isArray(parsed.dias) || !Array.isArray(parsed.arrancadas)) return;
+        if (!Number.isFinite(parsed.inicio) || !Number.isFinite(parsed.fim) || parsed.fim <= parsed.inicio) return;
+        if (parsed.comandas.length > 5000 || parsed.dias.length > 370) return;
+        if (!cancelled) setSnapshot(parsed);
+      } catch {
+        // Link inválido, incompleto ou não suportado.
+      } finally {
+        if (!cancelled) setLoaded(true);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
   }, []);
 
+  if (!loaded) return <main className="min-h-dvh bg-[#07110c] px-4 py-12 text-white"><p className="text-center text-white/60">Carregando relatório...</p></main>;
   if (!snapshot) return <main className="min-h-dvh bg-[#07110c] px-4 py-12 text-white"><section className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-[#101c16] p-6 text-center"><h1 className="text-2xl font-bold">Relatório indisponível</h1><p className="mt-3 text-sm text-white/65">O link está incompleto ou não contém um relatório válido. Peça um novo link a quem compartilhou.</p></section></main>;
 
   const taxas = snapshot.comandas.reduce((sum, item) => sum + item.valor, 0);
