@@ -163,13 +163,7 @@ export function KmPanel() {
         alert(error.message);
         return;
       }
-      try {
-        const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
-        alert("Não foi possível compartilhar automaticamente. Tente novamente ou copie o link pelo navegador.");
-        await navigator.clipboard.writeText(url.toString());
-      } catch {
-        alert("Não foi possível gerar o link. Verifique a conexão e tente novamente.");
-      }
+      alert("Não foi possível gerar ou compartilhar o relatório. Verifique se o navegador permite compartilhar links e tente novamente.");
     }
   };
 
