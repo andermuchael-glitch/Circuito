@@ -133,7 +133,7 @@ export function KmPanel() {
       arrancadas: arrancadaDias.map(([data, valor]) => ({ data, valor })),
     };
     try {
-      const { token } = await createSharedReport({ data: { payload: snapshot } });
+      const { token } = await createSharedReport(snapshot);
       const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
       url.searchParams.set("t", token);
       if (navigator.share) await navigator.share({ title: "Relatório Route377", url: url.toString() });
