@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { getSharedReport } from "@/lib/shared-reports";
 
 type Snapshot = {
   versao: number;
@@ -29,25 +30,12 @@ function PublicReport() {
     let cancelled = false;
     const load = async () => {
       try {
-        const encoded = new URLSearchParams(window.location.search).get("d");
-        if (!encoded) return;
-        let parsed: Snapshot;
-        if (encoded.startsWith("gz.")) {
-          const binary = atob(encoded.slice(3));
-          const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-          const decompressed = await new Response(
-            new Blob([bytes.buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")),
-          ).text();
-          parsed = JSON.parse(decompressed) as Snapshot;
-        } else {
-          parsed = JSON.parse(decodeURIComponent(escape(atob(encoded)))) as Snapshot;
-        }
-        if (parsed.versao !== 1 || !Array.isArray(parsed.comandas) || !Array.isArray(parsed.dias) || !Array.isArray(parsed.arrancadas)) return;
-        if (!Number.isFinite(parsed.inicio) || !Number.isFinite(parsed.fim) || parsed.fim <= parsed.inicio) return;
-        if (parsed.comandas.length > 5000 || parsed.dias.length > 370) return;
-        if (!cancelled) setSnapshot(parsed);
+        const token = new URLSearchParams(window.location.search).get("t");
+        if (!token) return;
+        const parsed = await getSharedReport({ data: { token } });
+        if (parsed && !cancelled) setSnapshot(parsed);
       } catch {
-        // Link inválido, incompleto ou não suportado.
+        // Token inválido, expirado ou indisponibilidade temporária.
       } finally {
         if (!cancelled) setLoaded(true);
       }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { arrancadaNoPeriodo, qtd, useDelivery, type Comanda, type Corrida } from "@/lib/delivery-store";
 import { brl, clock, duration, kmLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { createSharedReport } from "@/lib/shared-reports";
 
 type Periodo = "dia" | "mes" | "ano";
 type Visualizacao = "corridas" | "comandas" | "tudo";
@@ -132,32 +133,17 @@ export function KmPanel() {
       arrancadas: arrancadaDias.map(([data, valor]) => ({ data, valor })),
     };
     try {
-      if (!("CompressionStream" in window)) {
-        throw new Error("Este navegador não oferece suporte à compactação necessária para compartilhar relatórios grandes. Atualize o navegador e tente novamente.");
-      }
-      const compressed = await new Response(
-        new Blob([JSON.stringify(snapshot)]).stream().pipeThrough(new CompressionStream("gzip")),
-      ).arrayBuffer();
-      const bytes = new Uint8Array(compressed);
-      let binary = "";
-      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-      }
+      const { token } = await createSharedReport({ data: { payload: snapshot } });
       const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
-      url.searchParams.set("d", "gz." + btoa(binary));
-      if (url.toString().length > 7500) {
-        throw new Error("O relatório ainda ficou muito grande para compartilhar por link. Tente dividir o período.");
-      }
+      url.searchParams.set("t", token);
       if (navigator.share) await navigator.share({ title: "Relatório Route377", url: url.toString() });
       else {
         await navigator.clipboard.writeText(url.toString());
-        alert("Link do relatório copiado. Envie para quem precisa consultar.");
+        alert("Link curto do relatório copiado. Envie para quem precisa consultar.");
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
-      alert(error instanceof Error && (error.message.includes("compactação") || error.message.includes("muito grande"))
-        ? error.message
-        : "Não foi possível gerar ou compartilhar o relatório. Verifique se o navegador permite compartilhar links e tente novamente.");
+      alert(error instanceof Error ? error.message : "Não foi possível gerar o relatório. Verifique sua conexão e tente novamente.");
     }
   };
 
