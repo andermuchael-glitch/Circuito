@@ -85,6 +85,69 @@ export function KmPanel() {
   const total = taxas + arrancada;
   const km = saidas.reduce((sum, item) => sum + item.km, 0);
   const rows = useMemo(() => bars(periodo, cursor, saidas), [periodo, cursor, saidas]);
+  const compartilharRelatorio = async () => {
+    const inicio = periodo === "dia"
+      ? new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()).getTime()
+      : periodo === "mes"
+        ? new Date(cursor.getFullYear(), cursor.getMonth(), 1).getTime()
+        : new Date(cursor.getFullYear(), 0, 1).getTime();
+    const fim = periodo === "dia"
+      ? inicio + 86400000
+      : periodo === "mes"
+        ? new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1).getTime()
+        : new Date(cursor.getFullYear() + 1, 0, 1).getTime();
+    const itens = comandas
+      .filter((item) => item.status === "entregue" && item.deliveredAt && item.deliveredAt >= inicio && item.deliveredAt < fim)
+      .map((item) => ({
+        numero: item.numero,
+        data: item.deliveredAt!,
+        valor: item.valor,
+        quantidade: qtd(item),
+      }));
+    const dias = new Map<string, { taxas: number; entregas: number; comandas: number }>();
+    for (const item of itens) {
+      const key = new Date(item.data).toLocaleDateString("sv-SE");
+      const atual = dias.get(key) ?? { taxas: 0, entregas: 0, comandas: 0 };
+      atual.taxas += item.valor;
+      atual.entregas += item.quantidade;
+      atual.comandas += 1;
+      dias.set(key, atual);
+    }
+    const arrancadaDias = Object.entries(arrancadas ?? {}).filter(([key]) => {
+      const [year, month, day] = key.split("-").map(Number);
+      const stamp = new Date(year, (month || 1) - 1, day || 1, 12).getTime();
+      return stamp >= inicio && stamp < fim;
+    });
+    const snapshot = {
+      versao: 1,
+      geradoEm: Date.now(),
+      inicio,
+      fim,
+      periodo: periodo === "dia" ? "Dia" : periodo === "mes" ? "Mês" : "Ano",
+      comandas: itens,
+      dias: Array.from(dias.entries()).map(([data, value]) => ({ data, ...value })),
+      arrancadas: arrancadaDias.map(([data, valor]) => ({ data, valor })),
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(snapshot))));
+    const url = new URL(`${window.location.origin}${import.meta.env.BASE_URL}relatorio`);
+    url.searchParams.set("d", encoded);
+    try {
+      if (navigator.share) await navigator.share({ title: "Relatório Route377", url: url.toString() });
+      else {
+        await navigator.clipboard.writeText(url.toString());
+        alert("Link do relatório copiado. Envie para quem precisa consultar.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        alert("Link do relatório copiado.");
+      } catch {
+        window.prompt("Copie o link do relatório:", url.toString());
+      }
+    }
+  };
+
 
   return (
     <div className="scroll h-full min-h-0 overflow-y-auto px-4 py-4">
@@ -127,6 +190,7 @@ export function KmPanel() {
         </button>
       </div>
 
+      <button type="button" onClick={() => void compartilharRelatorio()} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-signal/40 bg-signal/10 text-sm font-semibold text-signal">Compartilhar relatório por link</button>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-raised px-3 py-3">
           <p className="text-xs text-muted">Total do período</p>
