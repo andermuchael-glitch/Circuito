@@ -99,7 +99,7 @@ export function KmPanel() {
     const itens = comandas
       .filter((item) => item.status === "entregue" && item.deliveredAt && item.deliveredAt >= inicio && item.deliveredAt < fim)
       .map((item) => ({
-        numero: item.numero,
+        numero: item.cliente?.trim() || item.numero,
         data: item.deliveredAt!,
         valor: item.valor,
         quantidade: qtd(item),
