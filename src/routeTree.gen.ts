@@ -11,10 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LiveTrackingRouteImport } from './routes/acompanhar.$token'
+import { Route as ReportRouteImport } from './routes/relatorio'
 
 const LiveTrackingRoute = LiveTrackingRouteImport.update({
   id: '/acompanhar/$token',
   path: '/acompanhar/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+const ReportRoute = ReportRouteImport.update({
+  id: '/relatorio',
+  path: '/relatorio',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -27,27 +34,31 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acompanhar/$token': typeof LiveTrackingRoute
+  '/relatorio': typeof ReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acompanhar/$token': typeof LiveTrackingRoute
+  '/relatorio': typeof ReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/acompanhar/$token': typeof LiveTrackingRoute
+  '/relatorio': typeof ReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/acompanhar/$token'
+  fullPaths: '/' | '/acompanhar/$token' | '/relatorio'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/acompanhar/$token'
-  id: '__root__' | '/' | '/acompanhar/$token'
+  to: '/' | '/acompanhar/$token' | '/relatorio'
+  id: '__root__' | '/' | '/acompanhar/$token' | '/relatorio'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LiveTrackingRoute: typeof LiveTrackingRoute
+  ReportRoute: typeof ReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -57,6 +68,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/relatorio': {
+      id: '/relatorio'
+      path: '/relatorio'
+      fullPath: '/relatorio'
+      preLoaderRoute: typeof ReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/acompanhar/$token': {
@@ -72,6 +90,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LiveTrackingRoute: LiveTrackingRoute,
+  ReportRoute: ReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
