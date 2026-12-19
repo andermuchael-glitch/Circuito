@@ -5,9 +5,9 @@ import { useDelivery } from "@/lib/delivery-store";
 const URL = "https://buvvxwzhqfkberreqbrk.supabase.co";
 const KEY = "sb_publishable_tYL4tG01KbADZievXeOGpg_ExD1fP9c";
 const SESSION = "circuito-supabase-session-v1";
-type DataSet = { comandas: any[]; corridas: any[]; ativaId: string | null; seq: number; base: any; arrancadas: Record<string, number> };
+type DataSet = { comandas: any[]; corridas: any[]; ativaId: string | null; seq: number; base: any; arrancadas: Record<string, number>; bairros: string[] };
 type Profile = { id: string; name: string; data: DataSet };
-type CloudPayload = { version?: number; activeProfileId?: string; profiles?: Profile[]; comandas?: any[]; corridas?: any[]; ativaId?: string | null; seq?: number; base?: any; arrancadas?: Record<string, number> };
+type CloudPayload = { version?: number; activeProfileId?: string; profiles?: Profile[]; comandas?: any[]; corridas?: any[]; ativaId?: string | null; seq?: number; base?: any; arrancadas?: Record<string, number>; bairros?: string[] };
 
 function auth() {
   const value = JSON.parse(localStorage.getItem(SESSION) || "null");
@@ -25,14 +25,14 @@ async function request(path: string, init: RequestInit = {}) {
   return body ? JSON.parse(body) : null;
 }
 function emptyData(): DataSet {
-  return { comandas: [], corridas: [], ativaId: null, seq: 1000, base: null, arrancadas: {} };
+  return { comandas: [], corridas: [], ativaId: null, seq: 1000, base: null, arrancadas: {}, bairros: [] };
 }
 function readCurrent(): DataSet {
   const s = useDelivery.getState();
-  return { comandas: s.comandas, corridas: s.corridas, ativaId: s.ativaId, seq: s.seq, base: s.base, arrancadas: s.arrancadas ?? {} };
+  return { comandas: s.comandas, corridas: s.corridas, ativaId: s.ativaId, seq: s.seq, base: s.base, arrancadas: s.arrancadas ?? {}, bairros: s.bairros ?? [] };
 }
 function normalizeData(data?: Partial<DataSet> | null): DataSet {
-  return { ...emptyData(), ...(data || {}), comandas: data?.comandas || [], corridas: data?.corridas || [], arrancadas: data?.arrancadas || {} };
+  return { ...emptyData(), ...(data || {}), comandas: data?.comandas || [], corridas: data?.corridas || [], arrancadas: data?.arrancadas || {}, bairros: data?.bairros || [] };
 }
 function applyData(data: DataSet) {
   useDelivery.setState({ ...normalizeData(data), tab: "comandas", draft: null, selectedId: null, previewIds: [], searchDestination: null, routeLine: [], routeKm: null, routeDurationSeconds: null, routeKind: null, routeCue: null, nearId: null } as any);
