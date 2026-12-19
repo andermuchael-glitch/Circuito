@@ -15,6 +15,7 @@ function diaHoje() {
 export function ComandaForm() {
   const draft = useDelivery((state) => state.draft);
   const near = useDelivery((state) => state.gaze ?? state.base);
+  const bairros = useDelivery((state) => state.bairros ?? []);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [searchingAddress, setSearchingAddress] = useState(false);
@@ -103,6 +104,7 @@ export function ComandaForm() {
         valor: taxa,
         dia,
         comEndereco: false,
+        bairro: current.bairro,
         quantidade: qtdDia,
         arrancada: arrancadaValor,
       });
@@ -111,7 +113,7 @@ export function ComandaForm() {
     const comEndereco = current.endereco.trim().length >= 3;
     if (!comEndereco) {
       setError("");
-      useDelivery.getState().saveDraft({ valor: taxa, dia, comEndereco: false, arrancada: arrancadaValor });
+      useDelivery.getState().saveDraft({ valor: taxa, dia, comEndereco: false, bairro: current.bairro, arrancada: arrancadaValor });
       return;
     }
     let lat = current.lat;
@@ -145,7 +147,7 @@ export function ComandaForm() {
     }
     setError("");
     useDelivery.getState().patchDraft({ endereco: enderecoFinal, lat, lng });
-    useDelivery.getState().saveDraft({ valor: taxa, dia, comEndereco: true, arrancada: arrancadaValor });
+    useDelivery.getState().saveDraft({ valor: taxa, dia, comEndereco: true, bairro: current.bairro, arrancada: arrancadaValor });
   }
 
   return (
@@ -214,6 +216,22 @@ export function ComandaForm() {
             />
           </label>
         )}
+
+        <label className="mt-3 block text-sm font-medium">
+          Bairro
+          <input
+            list="route377-bairros-cadastrados"
+            value={draft.bairro}
+            onChange={(event) => useDelivery.getState().patchDraft({ bairro: event.target.value })}
+            className="mt-1 h-12 w-full rounded-2xl border border-line bg-ink px-3 text-base outline-none"
+            placeholder="Digite ou selecione o bairro"
+            autoComplete="off"
+          />
+          <datalist id="route377-bairros-cadastrados">
+            {bairros.map((item) => <option key={item} value={item} />)}
+          </datalist>
+          <span className="mt-1 block text-xs text-muted">Bairros novos ficam salvos automaticamente.</span>
+        </label>
 
         {!lote ? (
           <>
