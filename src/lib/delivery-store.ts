@@ -15,6 +15,7 @@ export type Comanda = {
   cliente: string;
   telefone: string;
   endereco: string;
+  bairro?: string;
   lat: number | null;
   lng: number | null;
   itens: string;
@@ -43,6 +44,7 @@ export type Draft = {
   cliente: string;
   telefone: string;
   endereco: string;
+  bairro: string;
   itens: string;
   valor: string;
   pagamento: Pagamento;
@@ -67,6 +69,7 @@ type Persisted = {
   seq: number;
   base: BasePin | null;
   arrancadas: Record<string, number>;
+  bairros: string[];
 };
 
 const memoryStorage = {
@@ -115,6 +118,7 @@ function emptyDraft(): Draft {
     cliente: "",
     telefone: "",
     endereco: "",
+    bairro: "",
     itens: "",
     valor: "",
     pagamento: "pix",
@@ -153,7 +157,7 @@ export function partida(state: { base: BasePin | null; gaze: { lat: number; lng:
 }
 
 function seed(): Persisted {
-  return { comandas: [], corridas: [], ativaId: null, tab: "comandas", seq: 1000, base: null, arrancadas: {} };
+  return { comandas: [], corridas: [], ativaId: null, tab: "comandas", seq: 1000, base: null, arrancadas: {}, bairros: [] };
 }
 
 export function comPin(item: Comanda): item is Comanda & { lat: number; lng: number } {
@@ -258,6 +262,7 @@ type Store = Persisted & {
     comEndereco: boolean;
     quantidade?: number;
     arrancada?: number;
+    bairro?: string;
   }) => void;
   editarComanda: (id: string, input: { dia: string; valor: number; quantidade?: number; arrancada?: number; cliente?: string }) => void;
   apagarComanda: (id: string) => void;
@@ -383,7 +388,7 @@ export const useDelivery = create<Store>()(
             : null,
         });
       },
-      saveDraft: ({ valor, dia, comEndereco, quantidade, arrancada }) => {
+      saveDraft: ({ valor, dia, comEndereco, quantidade, arrancada, bairro }) => {
         const draft = get().draft;
         if (!draft) return;
         const qtdDia = quantidade && quantidade > 1 ? Math.round(quantidade) : 1;
@@ -403,6 +408,7 @@ export const useDelivery = create<Store>()(
           cliente: qtdDia > 1 ? `${qtdDia} comandas` : draft.cliente.trim(),
           telefone: draft.telefone.trim(),
           endereco: qtdDia > 1 ? "Lançamento do dia" : comEndereco ? draft.endereco.trim() : "Sem endereço",
+          bairro: (bairro ?? draft.bairro ?? "").trim(),
           lat,
           lng,
           itens: draft.itens.trim(),
@@ -419,6 +425,7 @@ export const useDelivery = create<Store>()(
         set({
           seq,
           arrancadas,
+          bairros: (() => { const nome = (bairro ?? draft.bairro ?? "").trim(); const atuais = get().bairros ?? []; return nome && !atuais.some((item) => item.toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR")) ? [...atuais, nome].sort((a, b) => a.localeCompare(b, "pt-BR")) : atuais; })(),
           comandas: [comanda, ...get().comandas],
           corridas: incluirNaRota && ativa ? replaceCorrida(get().corridas, { ...ativa, ordem: [...ativa.ordem, comanda.id] }) : get().corridas,
           draft: null,
