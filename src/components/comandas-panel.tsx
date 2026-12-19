@@ -33,7 +33,7 @@ export function ComandasPanel() {
       .filter((item) => matches(item.status, filter))
       .filter((item) => {
         if (!needle) return true;
-        return `${item.cliente} ${item.endereco} ${item.numero}`.toLowerCase().includes(needle);
+        return `${item.cliente} ${item.endereco} ${item.bairro ?? ""} ${item.numero}`.toLowerCase().includes(needle);
       })
       .slice()
       .sort((a, b) => b.createdAt - a.createdAt);
@@ -118,6 +118,7 @@ export function ComandasPanel() {
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{item.endereco}</span>
               </p>
+              {item.bairro ? <p className="mt-1 text-sm text-muted">Bairro: {item.bairro}</p> : null}
               <div className="mt-3 flex items-center justify-between gap-2">
                 <p className="font-mono text-sm">
                   {item.quantidade && item.quantidade > 1 ? "Taxas" : "Taxa"} {brl(item.valor)}
